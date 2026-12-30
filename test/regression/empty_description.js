@@ -42,6 +42,9 @@ for (const locale of ['en', 'fi', 'de', 'es', 'nl']) {
   for (const section of ['roads', 'paths', 'railways', 'waterways', 'water-areas',
     'other-linear', 'buildings', 'poi-familiar', 'poi-daily', 'poi-transport']) {
     assert.strictEqual(view.find('.map-content-' + section + '-row').visible, false, section);
+    const note = view.find('.map-content-' + section + '-row').find('.map-content-section-height');
+    assert.strictEqual(note.visible, false, section + ' has no blank height note');
+    assert.strictEqual(note.value, '');
   }
   assert.strictEqual(view.find('.map-content-notice').visible, true);
   assert.strictEqual(view.find('.map-content-notice').value, translations.map_content_empty);
@@ -59,6 +62,9 @@ for (const locale of ['en', 'fi', 'de', 'es', 'nl']) {
   context.window.TM.mapDescWays.renderFromModel = items => items.length;
   assert.strictEqual(api.renderFromModel(populated, view).roads, 1);
   assert.strictEqual(view.find('.map-content-roads-row').visible, true);
+  const roadsNote = view.find('.map-content-roads-row').find('.map-content-section-height');
+  assert.strictEqual(roadsNote.visible, true);
+  assert.strictEqual(roadsNote.value, translations.map_content_height_note_varying);
   assert.strictEqual(view.find('.map-content-buildings-row').visible, false);
   assert.strictEqual(view.find('.map-content-paths-row').visible, false);
   assert.strictEqual(view.find('.map-content-notice').visible, false);

@@ -105,18 +105,8 @@
     fallbackText: "No water areas listed for this map.",
     toggleClass: "map-content-water-areas-toggle"
   };
-  const SECTION_HEIGHT_DEFAULT_PROFILES = {
-    roads: ["raised:0.82"],
-    paths: ["raised:1.5"],
-    railways: ["raised:0.81"],
-    waterways: ["waved_surface"],
-    waterAreas: ["waved_surface"],
-    otherLinear: ["varying"],
-    buildings: ["raised:2.9"],
-    poiFamiliar: ["text_only"],
-    poiDaily: ["text_only"],
-    poiTransport: ["text_only"]
-  };
+  const WAVED_SECTION_KEYS = ["waterways", "waterAreas"];
+  const TEXT_ONLY_SECTION_KEYS = POI_SECTION_CONFIGS.map(config => config.key);
 
   function translations() {
     return window.TM && window.TM.translations ? window.TM.translations : {};
@@ -208,154 +198,63 @@
     return null;
   }
 
-  function profileForLinearSubClassKey(subClassKey) {
-    const sectionKey = sectionForLinearSubClassKey(subClassKey);
-    if (sectionKey === "roads") {
-      return "raised:0.82";
-    }
-    if (sectionKey === "paths") {
-      return "raised:1.5";
-    }
-    if (sectionKey === "railways") {
-      return "raised:0.81";
-    }
-    if (sectionKey === "waterways") {
-      return "waved_surface";
-    }
-    if (sectionKey === "otherLinear") {
-      return "varying";
-    }
-    return null;
-  }
-
-  function collectSectionHeightProfiles(mapContent) {
-    const profilesBySection = {};
-    Object.keys(SECTION_HEIGHT_DEFAULT_PROFILES).forEach(function(sectionKey){
-      profilesBySection[sectionKey] = new Set();
-    });
-    const payload = mapContent && typeof mapContent === "object" ? mapContent : {};
-    const classA = payload.A;
-    const linearSubclasses = classA && Array.isArray(classA.subclasses) ? classA.subclasses : [];
-    linearSubclasses.forEach(function(subclass){
-      if (!subclass || subclass.kind !== "linear") {
-        return;
+  // Collects the applied print heights (mm) of every feature in a raised section, including
+  // entries hidden behind "Show more"; null stands for a height that is not known.
+  function sectionPrintHeights(mapContent, sectionKey) {
+    const appliedHeights = mapContent.metadata && mapContent.metadata.printHeightsMm || {};
+    const isBuildings = sectionKey === "buildings";
+    const mainClass = isBuildings ? mapContent.C : mapContent.A;
+    const subclasses = mainClass && mainClass.subclasses || [];
+    const heights = new Set();
+    for (const subclass of subclasses.filter(Boolean)) {
+      const isListed = isBuildings
+        ? subclass.kind === "building"
+        : subclass.kind === "linear" && sectionForLinearSubClassKey(subclass.key) === sectionKey;
+      if (!isListed) {
+        continue;
       }
-      const groups = Array.isArray(subclass.groups) ? subclass.groups : [];
-      if (!groups.length) {
-        return;
-      }
-      const sectionKey = sectionForLinearSubClassKey(subclass.key);
-      if (!sectionKey || !profilesBySection[sectionKey]) {
-        return;
-      }
-      const profile = profileForLinearSubClassKey(subclass.key);
-      if (!profile) {
-        return;
-      }
-      profilesBySection[sectionKey].add(profile);
-    });
-
-    const classC = payload.C;
-    const buildingSubclasses = classC && Array.isArray(classC.subclasses) ? classC.subclasses : [];
-    buildingSubclasses.forEach(function(subclass){
-      if (!subclass || subclass.kind !== "building") {
-        return;
-      }
-      const groups = Array.isArray(subclass.groups) ? subclass.groups : [];
-      if (!groups.length) {
-        return;
-      }
-      profilesBySection.buildings.add("raised:2.9");
-    });
-
-    const classB = payload.B;
-    const areaSubclasses = classB && Array.isArray(classB.subclasses) ? classB.subclasses : [];
-    areaSubclasses.forEach(function(subclass){
-      if (!subclass || subclass.kind !== "area" || typeof subclass.key !== "string") {
-        return;
-      }
-      if (subclass.key.indexOf("B1_") !== 0) {
-        return;
-      }
-      const groups = Array.isArray(subclass.groups) ? subclass.groups : [];
-      if (!groups.length) {
-        return;
-      }
-      profilesBySection.waterAreas.add("waved_surface");
-    });
-
-    return profilesBySection;
-  }
-
-  function sectionHeightNoteForProfiles(profiles, helpers) {
-    const profileSet = profiles instanceof Set ? profiles : new Set();
-    if (!profileSet.size) {
-      return translateWithHelpers(
-        helpers,
-        "map_content_height_note_varying",
-        "Raised by varying amounts"
-      );
-    }
-    if (profileSet.has("varying") || profileSet.size > 1) {
-      return translateWithHelpers(
-        helpers,
-        "map_content_height_note_varying",
-        "Raised by varying amounts"
-      );
-    }
-    if (profileSet.has("waved_surface")) {
-      return translateWithHelpers(
-        helpers,
-        "map_content_height_note_waved_surface",
-        "Waved surface"
-      );
-    }
-    if (profileSet.has("text_only")) {
-      return translateWithHelpers(
-        helpers,
-        "map_content_height_note_text_only",
-        "Textual information only"
-      );
-    }
-    const onlyProfile = Array.from(profileSet)[0];
-    if (onlyProfile && onlyProfile.indexOf("raised:") === 0) {
-      const millimeters = formatHeightMillimeters(onlyProfile.slice("raised:".length));
-      if (millimeters !== null) {
-        return interpolate(
-          translateWithHelpers(
-            helpers,
-            "map_content_height_note_raised_mm",
-            "Raised __millimeters__ mm (≈ __inches__ inches)"
-          ),
-          { millimeters: millimeters, inches: formatHeightMillimeters(Number(onlyProfile.slice("raised:".length)) / 25.4, 3) }
-        );
-      }
-    }
-    return translateWithHelpers(
-      helpers,
-      "map_content_height_note_varying",
-      "Raised by varying amounts"
-    );
-  }
-
-  function buildSectionHeightNotes(mapContent, helpers) {
-    const discoveredProfiles = collectSectionHeightProfiles(mapContent);
-    const metadata = mapContent && mapContent.metadata || {};
-    const appliedHeights = metadata.printHeightsMm;
-    if (appliedHeights) {
-      for (const section of ['roads', 'paths', 'buildings', 'railways']) {
-        if (Number.isFinite(appliedHeights[section])) {
-          discoveredProfiles[section] = new Set(['raised:' + appliedHeights[section]]);
+      for (const group of (subclass.groups || []).filter(Boolean)) {
+        const features = (isBuildings ? group.items : group.ways) || [null];
+        for (const feature of features) {
+          const height = appliedHeights[feature && feature.printHeightProfile];
+          heights.add(Number.isFinite(height) ? height : null);
         }
       }
     }
+    return heights;
+  }
+
+  // Describes the printed relief of one non-empty section in the current language.
+  function sectionHeightNote(mapContent, sectionKey, helpers) {
+    if (WAVED_SECTION_KEYS.includes(sectionKey)) {
+      return translateWithHelpers(helpers, "map_content_height_note_waved_surface", "Waved surface");
+    }
+    if (TEXT_ONLY_SECTION_KEYS.includes(sectionKey)) {
+      return translateWithHelpers(helpers, "map_content_height_note_text_only", "Textual information only");
+    }
+    const heights = sectionPrintHeights(mapContent, sectionKey);
+    if (heights.size !== 1 || heights.has(null)) {
+      return translateWithHelpers(helpers, "map_content_height_note_varying", "Raised by varying amounts");
+    }
+    const [height] = heights;
+    return interpolate(
+      translateWithHelpers(
+        helpers,
+        "map_content_height_note_raised_mm",
+        "Raised __millimeters__ mm (≈ __inches__ inches)"
+      ),
+      { millimeters: formatHeightMillimeters(height), inches: formatHeightMillimeters(height / 25.4, 3) }
+    );
+  }
+
+  // Maps every section key to its height note, or to an empty string when nothing is listed there.
+  function buildSectionHeightNotes(mapContent, sections, helpers) {
     const notes = {};
-    Object.keys(SECTION_HEIGHT_DEFAULT_PROFILES).forEach(function(sectionKey){
-      const defaultProfiles = new Set(SECTION_HEIGHT_DEFAULT_PROFILES[sectionKey] || []);
-      const discovered = discoveredProfiles[sectionKey];
-      const profiles = discovered && discovered.size ? discovered : defaultProfiles;
-      notes[sectionKey] = sectionHeightNoteForProfiles(profiles, helpers);
-    });
+    for (const sectionKey of Object.keys(sections)) {
+      notes[sectionKey] = sectionCount(sections[sectionKey]) > 0
+        ? sectionHeightNote(mapContent, sectionKey, helpers)
+        : "";
+    }
     return notes;
   }
 
@@ -968,7 +867,6 @@
       }),
       translateWithHelpers(helpers, "map_content_show_less_buildings", "Show fewer buildings")
     );
-    const sectionHeightNotes = buildSectionHeightNotes(payload, helpers);
     const model = {
       roads: linearSections.roads,
       paths: linearSections.paths,
@@ -981,6 +879,7 @@
       poiTransport: poiSections.poiTransport,
       buildings: buildingsResult.section
     };
+    const sectionHeightNotes = buildSectionHeightNotes(payload, model, helpers);
     model.summary = buildSummaryModel(model);
     model.ui = {
       sectionHeightNotes: sectionHeightNotes,
@@ -1052,7 +951,7 @@
     if (!noteElem.length) {
       return;
     }
-    noteElem.text(noteText || "");
+    noteElem.text(noteText || "").toggle(!!noteText);
   }
 
   function applyToggleFromModel(listElem, rowSelector, toggleClass, toggleModel, collapsedFallback, expandedFallback) {

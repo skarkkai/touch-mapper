@@ -215,6 +215,9 @@ CLI forwarding, telemetry/Glue
 columns, rounded persistence (two decimals in mm, three in inches), and localized
 result height notes with the same display precision. Reset coverage checks all
 four defaults, saved settings, unit displays, and clearing invalid edits. It stays offline.
+`section_height_notes.py` compares the `printHeightProfile` of each described feature with
+the object names OSM2World writes to `map.obj`, and `section_height_notes.js` checks the
+resulting notes in all locales, including mixed, equal, reversed, and unknown heights.
 
 The full suite runs `python3 test/map-content/check-print-heights.py` through
 OSM2World → clip-2d → Blender → enrichment. Cases cover custom and maximum

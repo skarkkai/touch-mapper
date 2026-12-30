@@ -59,7 +59,8 @@ an originally empty result has no filter action.
 
 `ui.sectionHeightNotes` contains one localized note string per map-content
 section heading (for example raised mm, waved surface, or varying raised
-amounts).
+amounts). It is an empty string, and the note element is hidden, when the section
+has no features.
 
 ## `SectionModel`
 
@@ -288,8 +289,20 @@ worker/CLI values.
 and `railways` fields reporting applied extrusion values. Values within 0.01 mm
 of zero become zero and omit their representations and description entries.
 Enabled railways matching enabled roads within 1e-9 mm are lowered by 0.01 mm;
-otherwise the independent railway height applies. Height section notes display
-these applied values rounded to two decimals in millimetres and three in inches.
+otherwise the independent railway height applies.
+
+Feature summaries in `groups[].ways[]` of linear classes and in `groups[].items[]`
+of buildings carry `printHeightProfile`: `roads`, `paths`, `railways`, or `buildings`
+names the `metadata.printHeightsMm` field that the feature is extruded with, and
+`varying` marks an unknown or unsupported extrusion. Water features have no profile.
+Grouping keeps the profile of every member, as ways with one name can differ.
+
+A height section note resolves the profiles of all features in the section to
+applied heights and then removes duplicates. One remaining height is displayed,
+rounded to two decimals in millimetres and three in inches; different heights, or a
+missing profile or height, give the "varying amounts" note. Heights are never
+inferred from the section name, so maps created before `printHeightProfile` existed
+show the "varying amounts" note.
 The editor also rounds saved/requested millimetre settings to two decimals and
 committed inch inputs to three. The edited unit is authoritative; its companion
 is an approximation and is not independently validated. Converter defaults and

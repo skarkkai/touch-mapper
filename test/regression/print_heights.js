@@ -89,6 +89,11 @@ for (const [section, key] of Object.entries(api.sections)) {
 context.initPrintHeightInputs();
 assert.strictEqual(values.roadHeightMm, .82, 'reset defaults survive reload');
 // The real result model reads applied heights and localized strings in every locale.
+const subclass = (key, printHeightProfile) => ({key, kind: 'linear', groups: [{
+  label: 'Example', isNamed: true, totalLength: 100,
+  ways: [{osmType: 'way', osmId: 1, label: 'Example', isNamed: true, printHeightProfile}],
+  visibleGeometry: [{osmId: 1, segments: [{events: []}]}]
+}]});
 for (const locale of ['en', 'fi', 'de', 'es', 'nl']) {
   const translations = JSON.parse(fs.readFileSync(`web/locales/${locale}/tm.json`));
   const sandbox = {window: {TM: {}, location: {pathname: `/${locale}/map`}}};
@@ -98,7 +103,9 @@ for (const locale of ['en', 'fi', 'de', 'es', 'nl']) {
     vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox);
   }
   const model = sandbox.window.TM.mapDescription.buildModel({metadata: {printHeightsMm:
-    {roads: 50.8, paths: .1, buildings: 5, railways: 50.79}}}, {t: (key, fallback) => translations[key] || fallback});
+    {roads: 50.8, paths: .1, buildings: 5, railways: 50.79}}, A: {subclasses: [subclass('A1_local_streets', 'roads'),
+    subclass('A2_footpaths_trails', 'paths'), subclass('A3_rail_lines', 'railways')]}},
+    {t: (key, fallback) => translations[key] || fallback});
   assert(model.ui.sectionHeightNotes.roads.includes('50.8'));
   assert(model.ui.sectionHeightNotes.roads.includes('2'));
   assert(model.ui.sectionHeightNotes.railways.includes('50.79'));

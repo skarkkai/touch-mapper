@@ -21,6 +21,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from converter.print_dimensions import add_print_dimension_arguments, normalize_dimension_arguments
+from converter.print_heights import applied_print_heights
 from converter.tactile_constants import BORDER_WIDTH_MM, BORDER_HORIZONTAL_OVERLAP_MM
 
 
@@ -398,6 +399,10 @@ def main() -> int:
 
     if not raw_meta_path.exists():
         raise FileNotFoundError(f"OSM2World did not produce expected file: {raw_meta_path}")
+    # Production adds the applied heights at this point; this tool always uses the defaults.
+    raw_meta = json.loads(raw_meta_path.read_text(encoding="utf-8"))
+    raw_meta["meta"]["printHeightsMm"] = applied_print_heights({})
+    raw_meta_path.write_text(json.dumps(raw_meta, ensure_ascii=False), encoding="utf-8")
     rewrite_json(raw_meta_path, pretty_json)
 
     clip_outputs: ClipOutputs | None = None
