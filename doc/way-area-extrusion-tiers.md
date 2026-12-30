@@ -49,21 +49,33 @@ Notes:
 
 ## Map Page Height Note Mapping
 
-Map page section notes are shown directly below each section heading. Current
-mapping is:
+Map page section notes are shown directly below each section heading. Notes of
+`roads`, `paths`, `railways`, `otherLinear`, and `buildings` come from the features
+listed in the section, not from the section or subclass name. The converter records
+the extrusion profile of each linear feature and building, except water, as
+`printHeightProfile`:
+
+| `printHeightProfile` | OSM2World classification |
+|---|---|
+| `roads` | `tmCategory` is `Road` or `RoadArea`, and `tmRoadType` is `car` |
+| `paths` | `tmCategory` is `Road` or `RoadArea`, and `tmRoadType` is `pedestrian` |
+| `railways` | `tmCategory` is `Rail`, or a railway subclass has a `Rail` representation (rails in a street) |
+| `buildings` | `tmCategory` is `Building` |
+| `varying` | Any other or missing classification, except water |
+| absent | Water, which has its own relief |
+
+The browser looks up each profile in `metadata.printHeightsMm` before comparing:
 
 | Map page section | Note text rule |
 |---|---|
-| `roads` | `Raised __mm__ mm (≈ __inches__ inches)` (from road car extrusion height) |
-| `paths` | `Raised __mm__ mm (≈ __inches__ inches)` (from pedestrian road extrusion height) |
-| `railways` | `Raised __mm__ mm (≈ __inches__ inches)` (from rail extrusion height) |
-| `waterways` | `Waved surface` |
-| `waterAreas` | `Waved surface` |
-| `otherLinear` | `Raised by varying amounts` when mixed/unknown |
-| `buildings` | `Raised __mm__ mm (≈ __inches__ inches)` (from building extrusion height) |
+| Raised section, all features at one height | `Raised __mm__ mm (≈ __inches__ inches)` |
+| Raised section, different heights, or any height not known | `Raised by varying amounts` |
+| `waterways`, `waterAreas` | `Waved surface` |
+| POI sections | `Textual information only` |
+| Any section without features | No note |
 
-If a section resolves to more than one non-water profile in current map data,
-the fallback note is `Raised by varying amounts` instead of a single mm value.
+Entries hidden behind "Show more" count too. With the default heights, a `roads`
+section with both a residential street and a service road is `Raised by varying amounts`.
 
 ## How "Pedestrian" vs "Car" Is Decided
 
@@ -78,6 +90,9 @@ The suffix `::pedestrian` is assigned in OSM2World (`ObjTarget.java`) when a way
 ## Mapping to Current Map-Description Way/Area Subtypes
 
 This section maps the user-facing subtype names to tactile tiers as currently rendered.
+The subtype does not decide the extrusion: service roads, tracks, and living streets are
+listed under Roads but use the pedestrian extrusion, and so does any other street with
+`foot=yes` or `foot=designated`.
 
 ### Linear subclasses (`A*`)
 
@@ -86,9 +101,9 @@ This section maps the user-facing subtype names to tactile tiers as currently re
 | `A1_road_construction` | `low` |
 | `A1_major_roads` | `low` |
 | `A1_secondary_roads` | `low` |
-| `A1_local_streets` | `low` |
-| `A1_service_roads` | `low` |
-| `A1_track_roads` | `low` |
+| `A1_local_streets` | `low`; `high` for `highway=living_street` |
+| `A1_service_roads` | `high` |
+| `A1_track_roads` | `high` |
 | `A1_vehicle_unspecified` | `low` |
 | `A2_pedestrian_streets` | `high` |
 | `A2_footpaths_trails` | `high` |

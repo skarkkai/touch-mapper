@@ -81,6 +81,8 @@ Each referenced code file contains comments in format:
   tagged `junction=roundabout`. Visible contacts carry this identity through
   `connections[].roundabout`; the browser counts each component once. This is
   semantic metadata enrichment, with no change to tactile geometry or clipping.
+- Linear features and buildings, except water, carry `printHeightProfile`, the print
+  height setting that Blender extrudes them with, taken from OSM2World's classification.
 
 ### Stage: Final map content
 - Created at: `converter/map_desc/map_desc_render.py`
@@ -135,4 +137,6 @@ After OSM2World, the converter records applied extrusion heights in raw
 resolver, including the independent railway setting and 0.01 mm matching-height
 offset. The worker adds `metadata.requestBody` without replacing applied metadata.
 Info JSON, history, multipart creation, and filtered reruns retain chosen heights.
-Deploy the rebuilt OSM2World jar and converter before the browser update.
+Deploy the rebuilt OSM2World jar and converter before the browser update. Section
+height notes need the converter's `printHeightProfile`; without it they fall back to
+"Raised by varying amounts".

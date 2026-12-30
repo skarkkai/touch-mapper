@@ -1161,6 +1161,29 @@ def _attach_semantics(entry: Dict[str, Any], item: Dict[str, Any]) -> None:
             entry["externalLink"] = external_link
 
 
+def _attach_print_height_profile(entry: Dict[str, Any], item: Dict[str, Any]) -> None:
+    # Record which chosen print height the feature is extruded with, following the same
+    # OSM2World classification as obj-to-tactile.py. Water has its own fixed relief.
+    category = item.get("tmCategory")
+    if category in ("Water", "AreaFountain", "Waterway", "River"):
+        return
+    road_type = item.get("tmRoadType") if category in ("Road", "RoadArea") else None
+    # Rails in a street are printed as well as the street, but tmCategory names only the street.
+    is_street_rail = (_is_railway_subclass((item.get("_classification") or {}).get("subClass")) and
+                      "Rail" in (item.get("representations") or []))
+    if category == "Rail" or is_street_rail:
+        profile = "railways"
+    elif road_type == "car":
+        profile = "roads"
+    elif road_type == "pedestrian":
+        profile = "paths"
+    elif category == "Building":
+        profile = "buildings"
+    else:
+        profile = "varying"
+    entry["printHeightProfile"] = profile
+
+
 def _dir_label(direction: Optional[str]) -> Optional[str]:
     if not direction:
         return None
@@ -1909,6 +1932,7 @@ def _summarize_linear_base(item: Dict[str, Any],
         "visibleGeometry": visible_segments,
         "length": length
     }
+    _attach_print_height_profile(summary, item)
     _attach_semantics(summary, item)
     add_timing("summarize-linear-base.total", time.perf_counter() - start_total)
     return summary
@@ -1983,6 +2007,7 @@ def _summarize_building_base(item: Dict[str, Any]) -> Dict[str, Any]:
     }
     if "visibleGeometry" in item:
         summary["visibleGeometry"] = item.get("visibleGeometry")
+    _attach_print_height_profile(summary, item)
     _attach_semantics(summary, item)
     return summary
 

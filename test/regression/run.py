@@ -74,6 +74,7 @@ def main():
         ('Subprocess timing', [sys.executable, str(REPO / 'test/regression/subprocess_timing.py')]),
         ('Print dimensions', [sys.executable, str(REPO / 'test/regression/rectangular_maps.py')]),
         ('Print heights', [sys.executable, str(REPO / 'test/regression/print_heights.py'), str(work)]),
+        ('Section height notes', [sys.executable, str(REPO / 'test/regression/section_height_notes.py'), str(work)]),
         ('Empty map description', ['node', str(REPO / 'test/regression/empty_description.js')]),
         ('Print height UI', ['node', str(REPO / 'test/regression/print_heights.js')]),
         ('Stored print dimensions', ['node', str(REPO / 'test/regression/stored_print_dimensions.js')]),
